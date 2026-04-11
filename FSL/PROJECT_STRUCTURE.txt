@@ -1,0 +1,244 @@
+================================================================================
+FSL RECOGNITION SYSTEM - PROJECT STRUCTURE
+================================================================================
+
+fsl-recognition/
+│
+├── 📄 README.md                        # Complete documentation
+├── 📄 QUICKSTART.md                    # Quick start guide (10 min setup)
+├── 📄 future_enhancements.md           # Roadmap for Phase 2 & 3
+├── 📄 requirements.txt                 # Python dependencies
+├── 📄 config.py                        # Configuration settings
+├── 📄 .gitignore                       # Git ignore rules
+│
+├── 🐍 PYTHON SCRIPTS (Run in order)
+│   ├── download_dataset.py             # Step 1: Download FSL dataset
+│   ├── prepare_data.py                 # Step 2: Prepare & analyze data
+│   ├── train_model.py                  # Step 3: Train the model
+│   ├── evaluate_model.py               # Step 4: Evaluate performance
+│   ├── realtime_inference.py           # Step 5: Real-time webcam test
+│   └── convert_to_tflite.py            # Step 6: Convert to mobile model
+│
+├── 📱 MOBILE DEPLOYMENT
+│   └── android_integration_example.txt # Android integration guide
+│
+├── 📁 dataset/ (created after download)
+│   ├── A/
+│   │   ├── img_001.jpg
+│   │   ├── img_002.jpg
+│   │   └── ... (450 images)
+│   ├── B/
+│   ├── C/
+│   └── ...
+│   └── Z/
+│
+└── 📁 Generated Files (after training)
+    ├── fsl_letters_best.keras          # Best model checkpoint
+    ├── fsl_letters_final.keras         # Final trained model
+    ├── fsl_letters.tflite              # TFLite model (standard)
+    ├── fsl_letters_quantized.tflite    # TFLite model (optimized) ⭐
+    │
+    ├── class_names.json                # Class labels (A-Z)
+    ├── training_metadata.json          # Training statistics
+    ├── model_metadata.json             # Mobile deployment info
+    │
+    ├── training_history.png            # Accuracy/loss curves
+    ├── confusion_matrix.png            # Confusion matrix heatmap
+    ├── per_class_accuracy.png          # Per-class accuracy chart
+    ├── dataset_samples.png             # Sample dataset images
+    │
+    ├── classification_report.json      # Detailed metrics
+    └── evaluation_summary.json         # Evaluation summary
+
+================================================================================
+WORKFLOW DIAGRAM
+================================================================================
+
+┌─────────────────────────────────────────────────────────────────┐
+│                     TRAINING PIPELINE                           │
+└─────────────────────────────────────────────────────────────────┘
+
+    download_dataset.py
+           │
+           ├─> Downloads from Kaggle
+           ├─> Creates dataset/ folder
+           └─> 11,700 images, 26 classes
+           │
+           ▼
+    prepare_data.py
+           │
+           ├─> Loads & analyzes dataset
+           ├─> 80/20 train/val split
+           └─> Generates dataset_samples.png
+           │
+           ▼
+    train_model.py
+           │
+           ├─> MobileNetV2 + transfer learning
+           ├─> Data augmentation
+           ├─> Early stopping
+           ├─> Saves best model
+           └─> Generates training_history.png
+           │
+           ▼
+    evaluate_model.py
+           │
+           ├─> Tests on validation set
+           ├─> Classification report
+           ├─> Confusion matrix
+           └─> Per-class accuracy analysis
+           │
+           ▼
+    ┌───────────────────────┬────────────────────────┐
+    │                       │                        │
+    ▼                       ▼                        ▼
+realtime_inference.py  convert_to_tflite.py    Mobile App
+    │                       │                        │
+    ├─> Webcam input       ├─> TFLite conversion   ├─> Android/iOS
+    ├─> Hand detection     ├─> Quantization        ├─> CameraX
+    ├─> Live prediction    └─> .tflite file        └─> On-device ML
+    └─> Text buffer
+
+================================================================================
+DATA FLOW
+================================================================================
+
+TRAINING:
+Kaggle → download_dataset.py → dataset/ → prepare_data.py →
+TensorFlow Dataset → train_model.py → .keras model →
+evaluate_model.py → Metrics & Plots
+
+INFERENCE (Desktop):
+Webcam → OpenCV → MediaPipe → Hand ROI → Model → Prediction →
+Text Buffer → Display
+
+INFERENCE (Mobile):
+Camera → CameraX → Bitmap → TFLite Model → Prediction →
+UI Update → Text Buffer
+
+================================================================================
+KEY FILES DESCRIPTION
+================================================================================
+
+🐍 PYTHON SCRIPTS:
+
+download_dataset.py
+  - Downloads FSL-Dataset from Kaggle
+  - Requires Kaggle API credentials
+  - Creates dataset/ folder structure
+  - ~500MB download
+
+prepare_data.py
+  - Loads images using TensorFlow
+  - Splits into train/validation sets
+  - Analyzes class balance
+  - Visualizes sample images
+
+train_model.py
+  - Creates MobileNetV2-based model
+  - Applies data augmentation
+  - Trains with early stopping
+  - Saves best and final models
+  - Generates training plots
+
+evaluate_model.py
+  - Loads best model
+  - Runs on validation set
+  - Generates confusion matrix
+  - Analyzes per-class accuracy
+  - Identifies problem classes
+
+realtime_inference.py
+  - Opens webcam
+  - Detects hands (MediaPipe or center crop)
+  - Real-time classification
+  - Text buffer for word formation
+  - Interactive controls (S/SPACE/D/C/Q)
+
+convert_to_tflite.py
+  - Converts Keras model to TFLite
+  - Creates standard & quantized versions
+  - Tests conversion accuracy
+  - Generates deployment metadata
+
+📄 CONFIGURATION:
+
+config.py
+  - Central configuration file
+  - Training hyperparameters
+  - Camera settings
+  - File paths
+  - Easy customization
+
+requirements.txt
+  - Python dependencies
+  - tensorflow>=2.15.0
+  - opencv-python>=4.8.0
+  - mediapipe>=0.10.9
+  - And more...
+
+📱 MOBILE:
+
+android_integration_example.txt
+  - Complete Android integration guide
+  - Kotlin code examples
+  - TensorFlow Lite setup
+  - CameraX integration
+  - Layout XML
+
+📁 GENERATED FILES:
+
+Model Files:
+  - .keras: Full Keras model (training/desktop inference)
+  - .tflite: Mobile-optimized model (Android/iOS)
+  - _quantized.tflite: Compressed version (~4x smaller)
+
+Metadata Files:
+  - class_names.json: Label mapping
+  - training_metadata.json: Training stats
+  - model_metadata.json: Deployment info
+
+Visualization Files:
+  - training_history.png: Accuracy & loss curves
+  - confusion_matrix.png: Class confusion heatmap
+  - per_class_accuracy.png: Performance by class
+  - dataset_samples.png: Example dataset images
+
+Metrics Files:
+  - classification_report.json: Precision, recall, F1
+  - evaluation_summary.json: Overall performance
+
+================================================================================
+FILE SIZE EXPECTATIONS
+================================================================================
+
+Dataset:                      ~500 MB (11,700 JPG images)
+fsl_letters_best.keras:       ~14 MB
+fsl_letters.tflite:           ~9 MB
+fsl_letters_quantized.tflite: ~2.5 MB ⭐ Use for mobile
+All generated files:          ~30 MB total
+
+================================================================================
+RECOMMENDED WORKFLOW
+================================================================================
+
+FOR LEARNING / EXPERIMENTATION:
+1. Run all scripts in order (1-6)
+2. Review all generated visualizations
+3. Experiment with config.py settings
+4. Test with real-time webcam
+
+FOR PRODUCTION / MOBILE APP:
+1. Train once with best settings
+2. Convert to TFLite (quantized)
+3. Integrate into Android/iOS app
+4. Deploy to device
+
+FOR RESEARCH / THESIS:
+1. Complete Phase 1 (alphabet)
+2. Document methodology & results
+3. Plan Phase 2 (word recognition)
+4. Collect/annotate video dataset
+5. Implement sequence model
+
+================================================================================
