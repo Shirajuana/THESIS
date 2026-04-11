@@ -1,53 +1,45 @@
-"""
-Convert trained Keras model to TensorFlow Lite for mobile deployment.
-
-TensorFlow Lite (TFLite) / LiteRT is Google's runtime for on-device ML inference.
-It's optimized for mobile and edge devices (Android, iOS, embedded systems).
-
-This script:
-1. Loads the trained Keras model
-2. Converts it to TFLite format
-3. Applies optimization for smaller size and faster inference
-4. Tests the converted model to ensure accuracy is maintained
-"""
-
 import tensorflow as tf
 import numpy as np
-from pathlib import Path
-import json
 
-# Configuration
-MODEL_PATH = "fsl_letters_best.keras"
-TFLITE_MODEL_PATH = "fsl_letters.tflite"
-TFLITE_QUANTIZED_PATH = "fsl_letters_quantized.tflite"
+# ── LOAD KERAS MODEL ──────────────────────────────────────────────────────
+model = tf.keras.models.load_model("fsl_letters_best.keras")
 
-def convert_to_tflite(model_path, output_path, quantize=False):
-    """
-    Convert Keras model to TensorFlow Lite.
+# ── CONVERT (with dynamic-range quantization for ~4× size reduction) ──────
+converter = tf.lite.TFLiteConverter.from_keras_model(model)
+converter.optimizations = [tf.lite.Optimize.DEFAULT]
 
-    Args:
-        model_path: Path to Keras model
-        output_path: Path to save TFLite model
-        quantize: Whether to apply quantization
+# Optional: full int8 quantization (needs representative data)
+# def representative_dataset():
+#     for images, _ in val_ds.take(100):
+#         yield [images]
+# converter.representative_dataset = representative_dataset
+# converter.target_spec.supported_ops = [tf.lite.OpsSet.TFLITE_BUILTINS_INT8]
+# converter.inference_input_type  = tf.uint8
+# converter.inference_output_type = tf.uint8
 
-    Returns:
-        tflite_model: Converted TFLite model bytes
-    """
-    print(f"\nConverting {model_path} to TFLite...")
+tflite_model = converter.convert()
 
-    # Load Keras model
-    model = tf.keras.models.load_model(model_path)
-    print(f"✓ Model loaded: {model.count_params():,} parameters")
+OUTPUT_PATH = "fsl_letters.tflite"
+with open(OUTPUT_PATH, "wb") as f:
+    f.write(tflite_model)
 
-    # Create converter
-    converter = tf.lite.TFLiteConverter.from_keras_model(model)
+print(f"TFLite model saved → {OUTPUT_PATH}")
+print(f"Size: {len(tflite_model) / 1024:.1f} KB")
 
-    if quantize:
-        # Apply dynamic range quantization
-        # Reduces model size by ~4x with minimal accuracy loss
-        # Converts weights from float32 to int8
-        converter.optimizations = [tf.lite.Optimize.DEFAULT]
-        print("✓ Quantization enabled (dynamic range)")
+# ── QUICK SANITY CHECK ────────────────────────────────────────────────────
+interpreter = tf.lite.Interpreter(model_path=OUTPUT_PATH)
+interpreter.allocate_tensors()
+inp  = interpreter.get_input_details()
+outp = interpreter.get_output_details()
+print("Input  shape:", inp[0]["shape"])
+print("Output shape:", outp[0]["shape"])
+
+# Feed a random image to confirm it runs without error
+dummy = np.random.rand(1, 224, 224, 3).astype("float32")
+interpreter.set_tensor(inp[0]["index"], dummy)
+interpreter.invoke()
+out = interpreter.get_tensor(outp[0]["index"])
+print("Output (random input):", out.shape, "sum:", out.sum().round(4), "← should be ~1.0")
     else:
         print("✓ Standard conversion (no quantization)")
 
